@@ -17,6 +17,7 @@ timer = 0
 stateResult = False
 startGame = False
 scores = [0, 0]  # [AI Score, Player Score]
+imgAI = None
 
 while True:
     # Load background image
@@ -44,9 +45,14 @@ while True:
                 stateResult = True
                 timer = 0
 
+                # Generate random move for AI first
+                randomNumber = random.randint(1, 3)
+                aiMoves = ['rock', 'paper', 'scissors']
+                imgAI = cv2.imread(f'Resources/{aiMoves[randomNumber-1]}.png', cv2.IMREAD_UNCHANGED)
+
                 # Check player's move based on fingers
+                playerMove = None
                 if hands:
-                    playerMove = None
                     hand = hands[0]
                     fingers = detector.fingersUp(hand)
 
@@ -60,14 +66,11 @@ while True:
                     if fingers == [0, 1, 1, 0, 0]:
                         playerMove = 3
 
-                    # Generate random move for AI
-                    randomNumber = random.randint(1, 3)
-                    imgAI = cv2.imread(f'Resources/{randomNumber}.png', cv2.IMREAD_UNCHANGED)
+                # Display AI's move on background
+                imgBG = cvzone.overlayPNG(imgBG, imgAI, (149, 310))
 
-                    # Display AI's move on background
-                    imgBG = cvzone.overlayPNG(imgBG, imgAI, (149, 310))
-
-                    # Determine winner and update scores
+                # Determine winner and update scores only if player made a move
+                if playerMove:
                     if (playerMove == 1 and randomNumber == 3) or \
                             (playerMove == 2 and randomNumber == 1) or \
                             (playerMove == 3 and randomNumber == 2):
@@ -82,7 +85,7 @@ while True:
     imgBG[234:654, 795:1195] = imgScaled
 
     # Display AI's move if result is ready
-    if stateResult:
+    if stateResult and imgAI is not None:
         imgBG = cvzone.overlayPNG(imgBG, imgAI, (149, 310))
 
     # Display scores
@@ -94,9 +97,19 @@ while True:
     # Show final game window
     cv2.imshow("BG", imgBG)
 
-    # Start game on pressing 's'
+    # Start game on pressing 's', reset on pressing 'r'
     key = cv2.waitKey(1)
     if key == ord('s'):
         startGame = True
         initialTime = time.time()
         stateResult = False
+    elif key == ord('r'):
+        startGame = False
+        stateResult = False
+        scores = [0, 0]
+    elif key == ord('q'):
+        break
+
+# Release resources
+cap.release()
+cv2.destroyAllWindows()
